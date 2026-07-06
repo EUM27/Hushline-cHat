@@ -17,5 +17,11 @@ packages/server/data/*.db
 packages/server/data/*.db-*
 packages/server/data/openai-oauth-auth.json
 
+# 로컬 참고용 대용량 파일 — 저장소에 커밋하지 않는다
+/프리셋/
+/ChatGPT Image*.png
+/hushline-format-check.png
+.goalbuddy-board/
+
 Thumbs.db
 .DS_Store
