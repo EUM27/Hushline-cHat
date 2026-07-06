@@ -4,12 +4,9 @@ import { Database } from "bun:sqlite";
 import type { ChatMessage, SessionState } from "@hushline/shared";
 import { createInitialSessionState, type CreateSessionOptions } from "../engine/turn-engine";
 
-export interface SessionStore {
-  createSession(options?: CreateSessionOptions): SessionState;
-  getSession(id: string): SessionState | null;
-  saveSession(session: SessionState): void;
-  appendMessage(sessionId: string, message: ChatMessage): SessionState | null;
-}
+import type { SessionStore } from "./types";
+
+export type { SessionStore } from "./types";
 
 export function createSqliteStore(dbPath = defaultDbPath()): SessionStore {
   if (dbPath !== ":memory:") {
@@ -38,6 +35,14 @@ export function createSqliteStore(dbPath = defaultDbPath()): SessionStore {
   );
   const selectSession = db.query("SELECT state_json FROM sessions WHERE id = $id");
 
+  const readSession = (id: string): SessionState | null => {
+    const row = selectSession.get({ $id: id }) as { state_json: string } | null;
+    if (!row) {
+      return null;
+    }
+    return JSON.parse(row.state_json) as SessionState;
+  };
+
   return {
     createSession(options) {
       const session = createInitialSessionState(crypto.randomUUID(), options);
@@ -51,11 +56,7 @@ export function createSqliteStore(dbPath = defaultDbPath()): SessionStore {
     },
 
     getSession(id: string) {
-      const row = selectSession.get({ $id: id }) as { state_json: string } | null;
-      if (!row) {
-        return null;
-      }
-      return JSON.parse(row.state_json) as SessionState;
+      return readSession(id);
     },
 
     saveSession(session: SessionState) {
@@ -67,7 +68,7 @@ export function createSqliteStore(dbPath = defaultDbPath()): SessionStore {
     },
 
     appendMessage(sessionId: string, message: ChatMessage) {
-      const session = this.getSession(sessionId);
+      const session = readSession(sessionId);
       if (!session) {
         return null;
       }
@@ -76,7 +77,11 @@ export function createSqliteStore(dbPath = defaultDbPath()): SessionStore {
         messages: [...session.messages, message],
         updatedAt: new Date().toISOString(),
       };
-      this.saveSession(nextSession);
+      updateSession.run({
+        $id: nextSession.id,
+        $stateJson: JSON.stringify(nextSession),
+        $updatedAt: nextSession.updatedAt,
+      });
       return nextSession;
     },
   };

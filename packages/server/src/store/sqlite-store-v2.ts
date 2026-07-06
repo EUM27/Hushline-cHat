@@ -7,11 +7,9 @@ import { dirname, resolve } from "node:path";
 import { Database } from "bun:sqlite";
 import type { SessionStateV2 } from "@hushline/shared";
 
-export interface SessionStoreV2 {
-  getSession(id: string): SessionStateV2 | null;
-  saveSession(session: SessionStateV2): void;
-  deleteSession(id: string): void;
-}
+import type { SessionStoreV2 } from "./types";
+
+export type { SessionStoreV2 } from "./types";
 
 export function createSqliteStoreV2(dbPath = defaultDbPath()): SessionStoreV2 {
   if (dbPath !== ":memory:") {

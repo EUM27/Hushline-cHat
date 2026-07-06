@@ -92,12 +92,12 @@ export function registerSessionRoutes(app: Hono, options: RegisterSessionRoutesO
       updatedAt: new Date().toISOString(),
     };
 
-    store.saveSession(session);
+    await store.saveSession(session);
     return context.json({ session: toClientSession(session, pack) }, 201);
   });
 
-  app.get("/api/v2/sessions/:id", (context) => {
-    const session = store.getSession(context.req.param("id"));
+  app.get("/api/v2/sessions/:id", async (context) => {
+    const session = await store.getSession(context.req.param("id"));
     if (!session) {
       return context.json({ error: "Session not found" }, 404);
     }
@@ -105,7 +105,7 @@ export function registerSessionRoutes(app: Hono, options: RegisterSessionRoutesO
   });
 
   app.post("/api/v2/sessions/:id/advance", async (context) => {
-    const session = store.getSession(context.req.param("id"));
+    const session = await store.getSession(context.req.param("id"));
     if (!session) {
       return context.json({ error: "Session not found" }, 404);
     }
@@ -137,7 +137,7 @@ export function registerSessionRoutes(app: Hono, options: RegisterSessionRoutesO
       ),
       updatedAt: new Date().toISOString(),
     };
-    store.saveSession(nextSession);
+    await store.saveSession(nextSession);
 
     return context.json({
       session: toClientSession(nextSession, runtimePack),
@@ -152,7 +152,7 @@ export function registerSessionRoutes(app: Hono, options: RegisterSessionRoutesO
   });
 
   app.post("/api/v2/sessions/:id/reroll", async (context) => {
-    const session = store.getSession(context.req.param("id"));
+    const session = await store.getSession(context.req.param("id"));
     if (!session) {
       return context.json({ error: "Session not found" }, 404);
     }
@@ -202,7 +202,7 @@ export function registerSessionRoutes(app: Hono, options: RegisterSessionRoutesO
       ),
       updatedAt: new Date().toISOString(),
     };
-    store.saveSession(nextSession);
+    await store.saveSession(nextSession);
 
     return context.json({
       session: toClientSession(nextSession, runtimePack),
@@ -217,7 +217,7 @@ export function registerSessionRoutes(app: Hono, options: RegisterSessionRoutesO
   });
 
   app.post("/api/v2/sessions/:id/undo", async (context) => {
-    const session = store.getSession(context.req.param("id"));
+    const session = await store.getSession(context.req.param("id"));
     if (!session) {
       return context.json({ error: "Session not found" }, 404);
     }
@@ -238,7 +238,7 @@ export function registerSessionRoutes(app: Hono, options: RegisterSessionRoutesO
         : (session.turnCheckpoints ?? []).slice(0, -1),
       updatedAt: new Date().toISOString(),
     };
-    store.saveSession(nextSession);
+    await store.saveSession(nextSession);
 
     return context.json({ session: toClientSession(nextSession, loadClientScenarioPack(nextSession)) });
   });

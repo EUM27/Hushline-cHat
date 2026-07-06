@@ -170,7 +170,7 @@ export function createApp(options: CreateAppOptions = {}) {
 
     const persona = parsed.data?.persona;
     const advisors = parsed.data?.advisors;
-    const session = store.createSession(
+    const session = await store.createSession(
       persona || advisors
         ? {
             ...(persona
@@ -187,8 +187,8 @@ export function createApp(options: CreateAppOptions = {}) {
     return context.json({ session }, 201);
   });
 
-  app.get("/api/sessions/:id", (context) => {
-    const session = store.getSession(context.req.param("id"));
+  app.get("/api/sessions/:id", async (context) => {
+    const session = await store.getSession(context.req.param("id"));
     if (!session) {
       return context.json({ error: "Session not found" }, 404);
     }
@@ -202,7 +202,7 @@ export function createApp(options: CreateAppOptions = {}) {
     }
 
     const message = createUserMessage(context.req.param("id"), parsed.data.content);
-    const session = store.appendMessage(context.req.param("id"), message);
+    const session = await store.appendMessage(context.req.param("id"), message);
     if (!session) {
       return context.json({ error: "Session not found" }, 404);
     }
@@ -211,7 +211,7 @@ export function createApp(options: CreateAppOptions = {}) {
   });
 
   app.post("/api/sessions/:id/advance", async (context) => {
-    const session = store.getSession(context.req.param("id"));
+    const session = await store.getSession(context.req.param("id"));
     if (!session) {
       return context.json({ error: "Session not found" }, 404);
     }
@@ -228,7 +228,7 @@ export function createApp(options: CreateAppOptions = {}) {
       ...turnOptions,
       inputMode: parsed.data.inputMode ?? "chat",
     });
-    store.saveSession(turn.state);
+    await store.saveSession(turn.state);
 
     return context.json({
       session: turn.state,
@@ -242,7 +242,7 @@ export function createApp(options: CreateAppOptions = {}) {
 
   // 리롤: 마지막 턴(유저 메시지 + AI 응답들) 삭제 후 같은 입력으로 재생성
   app.post("/api/sessions/:id/reroll", async (context) => {
-    const session = store.getSession(context.req.param("id"));
+    const session = await store.getSession(context.req.param("id"));
     if (!session) {
       return context.json({ error: "Session not found" }, 404);
     }
@@ -276,7 +276,7 @@ export function createApp(options: CreateAppOptions = {}) {
       ...(connections ? { connections } : {}),
       inputMode: lastUserMessage.inputMode ?? inputMode,
     });
-    store.saveSession(turn.state);
+    await store.saveSession(turn.state);
 
     return context.json({
       session: turn.state,
@@ -290,7 +290,7 @@ export function createApp(options: CreateAppOptions = {}) {
 
   // 삭제: 마지막 턴(유저 메시지 + 그 이후 AI 응답들) 제거
   app.post("/api/sessions/:id/undo", async (context) => {
-    const session = store.getSession(context.req.param("id"));
+    const session = await store.getSession(context.req.param("id"));
     if (!session) {
       return context.json({ error: "Session not found" }, 404);
     }
@@ -312,7 +312,7 @@ export function createApp(options: CreateAppOptions = {}) {
       },
       updatedAt: new Date().toISOString(),
     };
-    store.saveSession(nextSession);
+    await store.saveSession(nextSession);
 
     return context.json({ session: nextSession });
   });
